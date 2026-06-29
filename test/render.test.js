@@ -18,6 +18,11 @@ test('buildHtml emits a Letter document with bands, labels, and one staff per ke
   assert.match(html, /E dor/);
   assert.match(html, /4\/4/);
 });
+test('back cards carry the tune title for reference', () => {
+  const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });
+  const html = buildHtml(pages, { cols: 2, rows: 4 });
+  assert.match(html, /class="bnm">Cooley's/);
+});
 test('tabs are positioned by category slot, not centered', () => {
   const mk = (sigCount, meterLabel) => ({ name: 'X', type: 'reel', aliases: [],
     meter: { label: meterLabel, color: '#000' },

@@ -62,7 +62,8 @@ function backCell(card) {
   const staves = card.keys.length
     ? card.keys.map((k) => `<div class="kl">${esc(k.label)}</div><div class="staff" data-abc="${esc(k.abc)}"></div>`).join('')
     : '<div class="kl">♪ —</div>';
-  return `<div class="cell back">${staves}</div>`;
+  // Title in the upper-left so the notation side is self-identifying.
+  return `<div class="cell back"><div class="bnm">${esc(card.name)}</div>${staves}</div>`;
 }
 
 export function buildHtml(pages, { cols, rows, bw = false }) {
@@ -86,6 +87,7 @@ export function buildHtml(pages, { cols, rows, bw = false }) {
     .ty { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; opacity: .55; }
     .al { font-size: 11px; opacity: .8; margin-top: 3px; }
     .back { padding: 8px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-start; overflow: visible; }
+    .bnm { font-size: 13px; font-weight: 800; line-height: 1.1; margin-bottom: 2px; }
     .kl { font-size: 9px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; }
     .staff { overflow: visible; }
     .staff svg { width: 100%; height: auto; overflow: visible; }
