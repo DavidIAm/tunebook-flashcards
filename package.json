@@ -1,0 +1,9 @@
+{
+  "name": "tunebook-flashcards",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": { "tunebook-flashcards": "bin/tunebook-flashcards.js" },
+  "scripts": { "test": "node --test", "start": "node bin/tunebook-flashcards.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "abcjs": "^6.4.0", "puppeteer-core": "^23.0.0" }
+}
