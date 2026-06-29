@@ -27,9 +27,10 @@ The cards print N-up on plain US Letter paper, double-sided, and are cut apart b
 | Bars shown | **2 minimum, 3 when there's room** (single-key cards get 3) |
 | Duplex flip | long-edge default; `--flip long|short` controls the back-grid mirror axis |
 | Alt layout | `--layout foldover` — single-sided fold-over cards (no duplex) |
-| Meter band | top edge, **categorical color per meter** + fraction/type label (sort by meter) |
-| Key strip | right edge, **colored by key signature** so modal cousins match (D maj ↔ E dor) + key label |
-| Print target | **color** primary; all indicators also carry text labels (B&W-legible); optional `--bw` adds hatch/shading |
+| Edge indicators | each edge = **color band + dark positioned tab** (color groups; tab aligns & labels) |
+| Key band | **top (long) edge**, colored by **key signature** so modal cousins match (D maj ↔ E dor); per-key segment + labeled tab |
+| Meter band | **right (short) edge**, **categorical color per meter** + labeled tab in its slot |
+| Print target | **color** primary; dark tabs + labels keep it B&W-legible; `--bw` renders bands gray |
 | Project location | `~/IdeaProjects/tunebook-flashcards` |
 
 ## Verified facts (probed against the live API)
@@ -72,7 +73,7 @@ Each module has one purpose, a clear interface, and is testable in isolation.
   - output: `{ name, type, aliases:[...], meter:{label,color}, keys:[{ key, abc, signature:{count,label,color} }] }`.
 - **`render.js`** — card models + options → a single HTML document string:
   - 2×4 CSS grid, `@page { size: Letter }`, margins, faint cut ticks.
-  - **front indicators:** meter band across the top edge (categorical color) + key-signature strip down the right edge (ordinal ramp), per *Front-of-card indicators*; `--bw` adds hatch/shade.
+  - **front indicators:** key band (top, signature color) + meter band (right, meter color), each a full color band with a dark positioned labeled tab at `categoryIndex × (edgeLength/slotCount)`; single-key cards globally slot the top tab, two-key cards split the top into two colored halves each with a tab; `--bw` renders bands gray. Palettes in *Front-of-card indicators*.
   - **duplex:** pages interleaved `front_i, back_i`; back grid **column-mirrored** (long) or **row-mirrored** (short).
   - **foldover:** single-sided; each cell split names(top)/notation(bottom) with a fold line.
   - embeds abcjs; each key's ABC engraved to SVG; sets a global flag when all renders complete (for `pdf.js` to await).
@@ -105,14 +106,14 @@ If a setting's JSON exposes an explicit meter field, prefer it over the lookup.
 
 ## Card rules
 
-- **Front:** a **meter band** across the top edge, a **key-signature strip** down the right edge, then name (large) · type (small caps) · aliases (deduped, `·`-joined).
+- **Front:** a **key-signature band** across the top edge and a **meter band** down the right edge (each a color band with a dark labeled tab), then name (large) · type (small caps) · aliases (deduped, `·`-joined).
 - **Back:** up to 2 keys, each a labeled mini-staff (e.g. "E dorian") of the first 2 bars; single-key cards get 3 bars.
 
 ## Front-of-card indicators
 
-Two edge indicators make the printed deck sortable by hand. They use deliberately different visual logic so they don't read as one code, and both carry text labels so they stay legible in black & white (color is primary).
+Each front edge carries **one combined indicator**: the full edge is a **color band** (instant visual grouping) with a **dark, white-text tab overlaid at the category's slot** (line-up sorting + a label legible in black & white). Color and tab encode the same category, reinforcing each other; the tab slot is `categoryIndex × (edgeLength / slotCount)`. Color is primary; the dark tabs + labels keep everything readable in grayscale.
 
-**Meter band (top edge)** — full-width colored band keyed to the tune's **meter** (the `M:` from the type lookup), labeled with the fraction + type (e.g. `6/8 · JIG`). Categorical hues; same-meter tunes (all 4/4 reels/hornpipes/barndances/marches) share a band, so you can group by meter at a glance.
+**Meter band — right (short) edge.** Full color band keyed to the tune's **meter** (the `M:` from the type lookup, categorical hues), with a dark tab labeled with the fraction (e.g. `6/8`) parked in its meter slot. Same-meter tunes (all 4/4 reels/hornpipes/barndances/marches) share a color and slot, so you group by meter at a glance. 7 slots: 4/4 · 6/8 · 9/8 · 12/8 · 2/4 · 3/4 · 3/2.
 
 | meter | color |
 |---|---|
@@ -124,7 +125,7 @@ Two edge indicators make the printed deck sortable by hand. They use deliberatel
 | 3/4 | rose `#d23f6f` |
 | 3/2 | brown `#8a6d3b` |
 
-**Key-signature strip (right edge)** — one segment per distinct key shown on the back (so up to 2, mirroring the notation), colored by **key signature** (count of sharps/flats) on an ordinal warm→gray→cool ramp, labeled with the exact key + accidental count (e.g. `E dor · 2♯`). Because modal cousins share a key signature (D major, E dorian, A mixolydian, B minor … all 2♯), matching right-edge colors mark tunes that swap cleanly between modes; different colors mark genuine key changes. This is the **by-key-signature** scheme (chosen over coloring by exact key).
+**Key band — top (long) edge.** Colored by **key signature** (count of sharps/flats) on an ordinal warm→gray→cool ramp, with a dark tab labeled with the exact key + accidental count (e.g. `E dor · 2♯`). Modal cousins share a key signature (D major, E dorian, A mixolydian, B minor … all 2♯), so matching top-edge colors and aligned tab slots mark tunes that swap cleanly between modes; different ones mark genuine key changes (chosen over coloring by exact key). Up to 2 keys, mirroring the back's staves: **single-key** cards use one band + one tab globally slotted by sharp count (so fanning the deck aligns cousins into a column); **two-key** cards split the top into two colored half-segments, each with its own labeled tab (color + labels carry the grouping).
 
 Key signature is computed from thesession's `key` string (e.g. `Edorian`, `Dmajor`, `Amixolydian`): parse tonic (+ accidental) and mode, then `signature = majorSharpCount(tonic) + modeOffset`, where `modeOffset` is a circle-of-fifths accidental offset — ionian 0, lydian +1, mixolydian −1, dorian −2, aeolian/minor −3, phrygian −4, locrian −5. (Check: E dorian → majorSharpCount(E)=4, +(−2) = 2♯ ✓; D major → 2♯ ✓ — same band.)
 
@@ -139,7 +140,7 @@ Key signature is computed from thesession's `key` string (e.g. `Edorian`, `Dmajo
 
 (Ramp extends ±1 as needed; trad rarely exceeds ~3♯ / 1♭.)
 
-**`--bw` mode** — adds a per-category hatch/shade to both indicators for grayscale printing; otherwise identical.
+**`--bw`** — renders the color bands as gray and relies on the dark tabs (label + slot position); layout otherwise identical.
 
 ## Layout / PDF
 
