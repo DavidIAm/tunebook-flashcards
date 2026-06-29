@@ -20,8 +20,9 @@ export async function run(options, deps = {}) {
   const client = createClient({ cacheDir: '.cache' });
 
   const id = await client.resolveMember(options.memberRef);
-  const tunes = await client.fetchTunebook(id);
-  console.log(`Member ${id}: ${tunes.length} tunes`);
+  let tunes = await client.fetchTunebook(id);
+  if (options.limit) tunes = tunes.slice(0, options.limit);
+  console.log(`Member ${id}: ${tunes.length} tunes${options.limit ? ` (limited to ${options.limit})` : ''}`);
 
   const cards = await mapLimit(tunes, 5, async (t, idx) => {
     const raw = await client.fetchTune(t.id);

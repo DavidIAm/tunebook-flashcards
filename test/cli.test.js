@@ -22,6 +22,10 @@ test('overrides', () => {
   assert.equal(o.out, 'x.pdf');
   assert.equal(o.chrome, '/c');
 });
+test('--limit parses to a number', () => {
+  assert.equal(parseArgs(['skylos']).limit, undefined);
+  assert.equal(parseArgs(['skylos', '--limit', '8']).limit, 8);
+});
 test('throws without a member', () => {
   assert.throws(() => parseArgs([]), /member/i);
 });
