@@ -45,8 +45,16 @@ test('multi-signature band cuts halfway between centered tabs', () => {
   assert.match(html(two(1, '#aaa', 2, '#bbb')), /linear-gradient\(90deg, #aaa 0\.0% 62\.5%, #bbb 62\.5% 100\.0%\)/);
   // 1♯ & 3♯ → cut at the 2♯/3♯ center-midpoint = 75.0%, lower color fills the empty 2♯ slot
   assert.match(html(two(1, '#aaa', 3, '#ccc')), /linear-gradient\(90deg, #aaa 0\.0% 75\.0%, #ccc 75\.0% 100\.0%\)/);
-  // two keys sharing a signature → solid band, no gradient
-  assert.doesNotMatch(html(two(2, '#aaa', 2, '#aaa')), /linear-gradient/);
+  // two keys sharing a signature → solid band, no band gradient (90deg)
+  assert.doesNotMatch(html(two(2, '#aaa', 2, '#aaa')), /linear-gradient\(90deg/);
+});
+test('--ticks adds a registration mark at every cell corner, on every page', () => {
+  const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });
+  const withTicks = buildHtml(pages, { cols: 2, rows: 4, ticks: true });
+  const without = buildHtml(pages, { cols: 2, rows: 4 });
+  assert.doesNotMatch(without, /class="tk"/);
+  // (cols+1)*(rows+1) = 3*5 = 15 intersections per page, across both front+back
+  assert.equal((withTicks.match(/class="tk"/g) || []).length, pages.length * 15);
 });
 test('bw mode replaces band colors with gray', () => {
   const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });

@@ -66,17 +66,32 @@ function backCell(card) {
   return `<div class="cell back"><div class="bnm">${esc(card.name)}</div>${staves}</div>`;
 }
 
-export function buildHtml(pages, { cols, rows, bw = false }) {
+// Registration marks at every cell corner (grid-line intersections). The column
+// grid is symmetric about the fold line, so front and back marks coincide after
+// a long-edge flip — drift shows as doubled marks when held to the light.
+function tickMarks(cols, rows) {
+  let m = '';
+  for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++)
+    m += `<i class="tk" style="left:${(i / cols * 100).toFixed(2)}%;top:${(j / rows * 100).toFixed(2)}%"></i>`;
+  return `<div class="ticks">${m}</div>`;
+}
+
+export function buildHtml(pages, { cols, rows, bw = false, ticks = false }) {
+  const overlay = ticks ? tickMarks(cols, rows) : '';
   const pageDivs = pages.map((pg) => {
     const cells = pg.cells.map((c) => (pg.side === 'back' ? backCell(c) : frontCell(c, bw))).join('');
-    return `<section class="page" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${cells}</section>`;
+    return `<section class="page" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${overlay}${cells}</section>`;
   }).join('');
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
     @page { size: Letter; margin: 0.3in; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; }
-    .page { display: grid; height: 10.4in; width: 7.9in; page-break-after: always; gap: 0; overflow: hidden; }
+    .page { display: grid; height: 10.4in; width: 7.9in; page-break-after: always; gap: 0; overflow: hidden; position: relative; }
+    .ticks { position: absolute; inset: 0; pointer-events: none; }
+    .tk { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%);
+      background: linear-gradient(#9aa0a6,#9aa0a6) center/1px 9px no-repeat,
+                  linear-gradient(#9aa0a6,#9aa0a6) center/9px 1px no-repeat; }
     .cell { position: relative; border: 1px dashed #bbb; overflow: hidden; min-height: 0; }
     .ktop { position: relative; height: 22px; }
     .ktab { position: absolute; top: 3px; height: 16px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }

@@ -26,6 +26,10 @@ test('--limit parses to a number', () => {
   assert.equal(parseArgs(['skylos']).limit, undefined);
   assert.equal(parseArgs(['skylos', '--limit', '8']).limit, 8);
 });
+test('--ticks is an opt-in flag', () => {
+  assert.equal(parseArgs(['skylos']).ticks, false);
+  assert.equal(parseArgs(['skylos', '--ticks']).ticks, true);
+});
 test('throws without a member', () => {
   assert.throws(() => parseArgs([]), /member/i);
 });
