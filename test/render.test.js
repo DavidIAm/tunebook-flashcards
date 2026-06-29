@@ -36,10 +36,10 @@ test('multi-signature band cuts halfway between centered tabs', () => {
     keys: [{ key: 'a', label: 'A', abc: 'X:1', signature: { count: c1, label: '', color: col1 } },
       { key: 'b', label: 'B', abc: 'X:1', signature: { count: c2, label: '', color: col2 } }] });
   const html = (c) => buildHtml(paginate([c], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' }), { cols: 2, rows: 4 });
-  // adjacent slots 1♯ & 2♯ → cut halfway between the two tab centers = 50%
-  assert.match(html(two(1, '#aaa', 2, '#bbb')), /linear-gradient\(90deg, #aaa 0\.0% 50\.0%, #bbb 50\.0% 100\.0%\)/);
-  // 1♯ & 3♯ → cut at the 2♯/3♯ center-midpoint = 66.7%, lower color fills the empty 2♯ slot
-  assert.match(html(two(1, '#aaa', 3, '#ccc')), /linear-gradient\(90deg, #aaa 0\.0% 66\.7%, #ccc 66\.7% 100\.0%\)/);
+  // slots are [-3..4] (8 wide). adjacent 1♯ & 2♯ → cut halfway between tab centers = 62.5%
+  assert.match(html(two(1, '#aaa', 2, '#bbb')), /linear-gradient\(90deg, #aaa 0\.0% 62\.5%, #bbb 62\.5% 100\.0%\)/);
+  // 1♯ & 3♯ → cut at the 2♯/3♯ center-midpoint = 75.0%, lower color fills the empty 2♯ slot
+  assert.match(html(two(1, '#aaa', 3, '#ccc')), /linear-gradient\(90deg, #aaa 0\.0% 75\.0%, #ccc 75\.0% 100\.0%\)/);
   // two keys sharing a signature → solid band, no gradient
   assert.doesNotMatch(html(two(2, '#aaa', 2, '#aaa')), /linear-gradient/);
 });
