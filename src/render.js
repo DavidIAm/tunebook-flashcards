@@ -24,9 +24,26 @@ function frontCell(card, bw) {
   const seen = new Map();
   for (const k of keys) if (!seen.has(k.signature.count)) seen.set(k.signature.count, k.signature.color || BAND_GRAY);
   const sigs = [...seen].map(([count, color]) => ({ count, color })).sort((a, b) => (a.count ?? 99) - (b.count ?? 99));
-  const bandColor = bw || sigs.length <= 1
-    ? (bw ? BAND_GRAY : (sigs[0]?.color || BAND_GRAY))
-    : `linear-gradient(90deg, ${sigs.map((s, i) => `${s.color} ${((i / sigs.length) * 100).toFixed(1)}% ${(((i + 1) / sigs.length) * 100).toFixed(1)}%`).join(', ')})`;
+  // Boundary between two colors = midpoint between the higher signature's slot
+  // and the slot just below it. Each key's color thus spans a margin on both
+  // sides of its tab, and empty in-between slots fold into the lower color
+  // (keys at 1♯ & 3♯ cut at the 2♯/3♯ midpoint).
+  const slotMid = (count) => {
+    const i = KEYSIG_SLOTS.indexOf(count);
+    const ii = i < 0 ? (KEYSIG_SLOTS.length - 1) / 2 : i;
+    return ((2 * ii - 1) / (2 * KEYSIG_SLOTS.length)) * 100;
+  };
+  let bandColor;
+  if (bw) bandColor = BAND_GRAY;
+  else if (sigs.length <= 1) bandColor = sigs[0]?.color || BAND_GRAY;
+  else {
+    const stops = sigs.map((s, k) => {
+      const start = k === 0 ? 0 : slotMid(s.count);
+      const end = k === sigs.length - 1 ? 100 : slotMid(sigs[k + 1].count);
+      return `${s.color} ${start.toFixed(1)}% ${end.toFixed(1)}%`;
+    }).join(', ');
+    bandColor = `linear-gradient(90deg, ${stops})`;
+  }
   const ktabs = keys.map((k) =>
     `<span class="ktab" style="left:${slotPct(KEYSIG_SLOTS, k.signature.count)}%">${esc(k.label)}</span>`).join('');
   // Right band: full height, colored by meter; tab at the meter's vertical slot.

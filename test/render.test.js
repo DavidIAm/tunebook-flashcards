@@ -30,6 +30,17 @@ test('tabs are positioned by category slot, not centered', () => {
   assert.notEqual(kleft(h1), kleft(h2)); // 1♯ vs 2♯ → different horizontal slot
   assert.notEqual(mtop(h1), mtop(h2));   // 4/4 vs 9/8 → different vertical slot
 });
+test('multi-signature band cuts at the slot midpoint below the higher key', () => {
+  const two = (c1, col1, c2, col2) => ({ name: 'X', type: 'reel', aliases: [],
+    meter: { label: '4/4', color: '#000' },
+    keys: [{ key: 'a', label: 'A', abc: 'X:1', signature: { count: c1, label: '', color: col1 } },
+      { key: 'b', label: 'B', abc: 'X:1', signature: { count: c2, label: '', color: col2 } }] });
+  const html = (c) => buildHtml(paginate([c], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' }), { cols: 2, rows: 4 });
+  // keys at 1♯ & 3♯ → boundary at the 2♯/3♯ midpoint = 58.3%, lower color fills the empty 2♯ slot
+  assert.match(html(two(1, '#aaa', 3, '#bbb')), /linear-gradient\(90deg, #aaa 0\.0% 58\.3%, #bbb 58\.3% 100\.0%\)/);
+  // two keys sharing a signature → solid band, no gradient
+  assert.doesNotMatch(html(two(2, '#aaa', 2, '#aaa')), /linear-gradient/);
+});
 test('bw mode replaces band colors with gray', () => {
   const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });
   const html = buildHtml(pages, { cols: 2, rows: 4, bw: true });
