@@ -1,0 +1,6 @@
+{ "name": "Cooley's", "type": "reel",
+  "aliases": ["Cooley's", "Joe Cooley's", "The Tulla"],
+  "settings": [
+    { "id": 1, "key": "Edorian", "abc": "|:D2|EBBA B2 EB|B2 AB dBAG|" },
+    { "id": 9, "key": "Edorian", "abc": "|:E2|EBBA B2 EB|B2 AB defg|" },
+    { "id": 12, "key": "Ador", "abc": "|:A2|cBAB cdef|gfed cAGE|" } ] }

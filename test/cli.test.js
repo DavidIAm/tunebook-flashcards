@@ -1,0 +1,27 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseArgs } from '../src/cli.js';
+
+test('defaults', () => {
+  const o = parseArgs(['skylos']);
+  assert.equal(o.memberRef, 'skylos');
+  assert.deepEqual([o.cols, o.rows], [2, 4]);
+  assert.deepEqual([o.barsMin, o.barsMax], [2, 3]);
+  assert.equal(o.keys, 2);
+  assert.equal(o.flip, 'long');
+  assert.equal(o.layout, 'duplex');
+  assert.equal(o.bw, false);
+  assert.equal(o.out, 'tunebook-flashcards.pdf');
+});
+test('overrides', () => {
+  const o = parseArgs(['91008', '--grid', '3x4', '--flip', 'short', '--layout', 'foldover', '--bw', '--out', 'x.pdf', '--chrome', '/c']);
+  assert.deepEqual([o.cols, o.rows], [3, 4]);
+  assert.equal(o.flip, 'short');
+  assert.equal(o.layout, 'foldover');
+  assert.equal(o.bw, true);
+  assert.equal(o.out, 'x.pdf');
+  assert.equal(o.chrome, '/c');
+});
+test('throws without a member', () => {
+  assert.throws(() => parseArgs([]), /member/i);
+});

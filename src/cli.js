@@ -1,0 +1,19 @@
+export function parseArgs(argv) {
+  const o = { memberRef: null, cols: 2, rows: 4, barsMin: 2, barsMax: 3, keys: 2,
+    flip: 'long', layout: 'duplex', bw: false, out: 'tunebook-flashcards.pdf', chrome: undefined };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const next = () => argv[++i];
+    if (a === '--grid') { const [c, r] = next().split('x').map(Number); o.cols = c; o.rows = r; }
+    else if (a === '--flip') o.flip = next();
+    else if (a === '--layout') o.layout = next();
+    else if (a === '--keys') o.keys = Number(next());
+    else if (a === '--bars') { const [lo, hi] = next().split('-').map(Number); o.barsMin = lo; o.barsMax = hi ?? lo; }
+    else if (a === '--bw') o.bw = true;
+    else if (a === '--out') o.out = next();
+    else if (a === '--chrome') o.chrome = next();
+    else if (!a.startsWith('--') && o.memberRef === null) o.memberRef = a;
+  }
+  if (!o.memberRef) throw new Error('Usage: tunebook-flashcards <member-id-or-username> [--grid 2x4] [--flip long|short] [--layout duplex|foldover] [--keys 2] [--bars 2-3] [--bw] [--out file.pdf] [--chrome path]');
+  return o;
+}
