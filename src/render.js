@@ -17,7 +17,16 @@ function frontCell(card, bw) {
   // Top band: full width, colored by the primary key's signature (grouping).
   // Dark tabs are positioned at each key's sharp-count slot (alignment) — the
   // slot encodes the signature, the label names the exact key.
-  const bandColor = bw ? BAND_GRAY : (keys[0].signature.color || BAND_GRAY);
+  // Distinct signatures on this card, low→high (matches the flats-left→sharps-right
+  // slot direction). The band paints one color zone per signature so a card whose
+  // keys span two signatures shows both cousin-families; single-signature cards
+  // (the majority) stay solid.
+  const seen = new Map();
+  for (const k of keys) if (!seen.has(k.signature.count)) seen.set(k.signature.count, k.signature.color || BAND_GRAY);
+  const sigs = [...seen].map(([count, color]) => ({ count, color })).sort((a, b) => (a.count ?? 99) - (b.count ?? 99));
+  const bandColor = bw || sigs.length <= 1
+    ? (bw ? BAND_GRAY : (sigs[0]?.color || BAND_GRAY))
+    : `linear-gradient(90deg, ${sigs.map((s, i) => `${s.color} ${((i / sigs.length) * 100).toFixed(1)}% ${(((i + 1) / sigs.length) * 100).toFixed(1)}%`).join(', ')})`;
   const ktabs = keys.map((k) =>
     `<span class="ktab" style="left:${slotPct(KEYSIG_SLOTS, k.signature.count)}%">${esc(k.label)}</span>`).join('');
   // Right band: full height, colored by meter; tab at the meter's vertical slot.
