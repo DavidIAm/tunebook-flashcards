@@ -76,8 +76,8 @@ export function buildHtml(pages, { cols, rows, bw = false }) {
     @page { size: Letter; margin: 0.3in; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; }
-    .page { display: grid; height: 10.4in; width: 7.9in; page-break-after: always; gap: 0; }
-    .cell { position: relative; border: 1px dashed #bbb; overflow: hidden; }
+    .page { display: grid; height: 10.4in; width: 7.9in; page-break-after: always; gap: 0; overflow: hidden; }
+    .cell { position: relative; border: 1px dashed #bbb; overflow: hidden; min-height: 0; }
     .ktop { position: relative; height: 22px; }
     .ktab { position: absolute; top: 3px; height: 16px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }
     .mright { position: absolute; top: 22px; right: 0; bottom: 0; width: 22px; }
@@ -86,11 +86,15 @@ export function buildHtml(pages, { cols, rows, bw = false }) {
     .nm { font-size: 15px; font-weight: 800; line-height: 1.05; }
     .ty { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; opacity: .55; }
     .al { font-size: 11px; opacity: .8; margin-top: 3px; }
-    .back { padding: 8px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-start; overflow: visible; }
+    .back { padding: 8px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-start; overflow: hidden; }
     .bnm { font-size: 13px; font-weight: 800; line-height: 1.1; margin-bottom: 2px; }
     .kl { font-size: 9px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; }
-    .staff { overflow: visible; }
-    .staff svg { width: 100%; height: auto; overflow: visible; }
+    .staff { overflow: hidden; min-height: 0; }
+    /* Cap staff height so a card fits its cell and never overflows onto the next
+       page. Single-staff cards get a generous cap; two-staff cards shrink so both
+       fit the row. */
+    .staff svg { width: 100%; height: auto; max-height: 1.5in; }
+    .back:has(.staff ~ .staff) .staff svg { max-height: 0.85in; }
     .empty { border: none; }
   </style></head><body>${pageDivs}</body></html>`;
 }
