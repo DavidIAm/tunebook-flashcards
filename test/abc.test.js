@@ -18,10 +18,14 @@ test('meterFor is case/space tolerant and defaults to 4/4', () => {
   assert.equal(meterFor('jig').unitNote, '1/8');
 });
 
-test('firstBars takes first n bar tokens, stripping repeats and line marks', () => {
+test('firstBars takes n full bars after an optional pickup, stripping repeats/line marks', () => {
   const body = '|:D2|EBBA B2 EB|B2 AB dBAG|FDAD BDAD|! FDAD dAFD:|';
-  assert.equal(firstBars(body, 2), '|D2|EBBA B2 EB|');
-  assert.equal(firstBars(body, 3), '|D2|EBBA B2 EB|B2 AB dBAG|');
+  // "D2" is a pickup (kept as a lead-in, not counted), then n full bars:
+  assert.equal(firstBars(body, 2), '|D2|EBBA B2 EB|B2 AB dBAG|');
+  assert.equal(firstBars(body, 3), '|D2|EBBA B2 EB|B2 AB dBAG|FDAD BDAD|');
+});
+test('firstBars with no pickup takes the first n bars', () => {
+  assert.equal(firstBars('AFD AFA|B2A AFD|d2e fed|', 2), '|AFD AFA|B2A AFD|');
 });
 test('firstBars handles empty/garbage', () => {
   assert.equal(firstBars('', 2), '');

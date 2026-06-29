@@ -17,8 +17,16 @@ export function firstBars(body, n) {
     .split('|')
     .map((t) => t.replace(/^[\s:]+|[\s:]+$/g, '')) // strip surrounding spaces/repeat colons
     .filter((t) => t.length > 0);
-  const bars = tokens.slice(0, n);
-  return bars.length ? '|' + bars.join('|') + '|' : '';
+  if (tokens.length === 0) return '';
+  const notes = (t) => (t.match(/[A-Ga-gz]/g) || []).length;
+  // A much-shorter leading token is an anacrusis (pickup): keep it as a lead-in
+  // but don't count it as one of the N full measures.
+  let lead = [];
+  if (tokens.length >= 2 && notes(tokens[0]) > 0 && notes(tokens[0]) * 2 <= notes(tokens[1])) {
+    lead = [tokens.shift()];
+  }
+  const bars = [...lead, ...tokens.slice(0, n)];
+  return '|' + bars.join('|') + '|';
 }
 
 const MAJOR_SHARPS = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7,
