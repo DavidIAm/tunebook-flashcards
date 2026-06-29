@@ -24,28 +24,28 @@ function frontCell(card, bw) {
   const seen = new Map();
   for (const k of keys) if (!seen.has(k.signature.count)) seen.set(k.signature.count, k.signature.color || BAND_GRAY);
   const sigs = [...seen].map(([count, color]) => ({ count, color })).sort((a, b) => (a.count ?? 99) - (b.count ?? 99));
-  // Boundary between two colors = midpoint between the higher signature's slot
-  // and the slot just below it. Each key's color thus spans a margin on both
-  // sides of its tab, and empty in-between slots fold into the lower color
-  // (keys at 1♯ & 3♯ cut at the 2♯/3♯ midpoint).
-  const slotMid = (count) => {
-    const i = KEYSIG_SLOTS.indexOf(count);
-    const ii = i < 0 ? (KEYSIG_SLOTS.length - 1) / 2 : i;
-    return ((2 * ii - 1) / (2 * KEYSIG_SLOTS.length)) * 100;
-  };
+  // Tabs are centered on their slot (CSS translateX(-50%)), so keyCenter() is a
+  // tab's visual center. The color boundary before a signature sits at keyCut() —
+  // the midpoint between that signature's slot center and the center of the slot
+  // just below it — so a cut lands halfway between two tabs, and empty in-between
+  // slots fold into the lower color (keys at 1♯ & 3♯ cut at the 2♯/3♯ midpoint).
+  const N = KEYSIG_SLOTS.length;
+  const keyIdx = (count) => { const i = KEYSIG_SLOTS.indexOf(count); return i < 0 ? (N - 1) / 2 : i; };
+  const keyCenter = (count) => ((keyIdx(count) + 0.5) / N) * 100;
+  const keyCut = (count) => (keyIdx(count) / N) * 100;
   let bandColor;
   if (bw) bandColor = BAND_GRAY;
   else if (sigs.length <= 1) bandColor = sigs[0]?.color || BAND_GRAY;
   else {
     const stops = sigs.map((s, k) => {
-      const start = k === 0 ? 0 : slotMid(s.count);
-      const end = k === sigs.length - 1 ? 100 : slotMid(sigs[k + 1].count);
+      const start = k === 0 ? 0 : keyCut(s.count);
+      const end = k === sigs.length - 1 ? 100 : keyCut(sigs[k + 1].count);
       return `${s.color} ${start.toFixed(1)}% ${end.toFixed(1)}%`;
     }).join(', ');
     bandColor = `linear-gradient(90deg, ${stops})`;
   }
   const ktabs = keys.map((k) =>
-    `<span class="ktab" style="left:${slotPct(KEYSIG_SLOTS, k.signature.count)}%">${esc(k.label)}</span>`).join('');
+    `<span class="ktab" style="left:${keyCenter(k.signature.count).toFixed(1)}%">${esc(k.label)}</span>`).join('');
   // Right band: full height, colored by meter; tab at the meter's vertical slot.
   const mbg = bw ? BAND_GRAY : card.meter.color;
   const mtab = `<span class="mtab" style="top:${slotPct(METER_SLOTS, card.meter.label)}%">${esc(card.meter.label)}</span>`;
@@ -78,7 +78,7 @@ export function buildHtml(pages, { cols, rows, bw = false }) {
     .page { display: grid; height: 10.4in; width: 7.9in; page-break-after: always; gap: 0; }
     .cell { position: relative; border: 1px dashed #bbb; overflow: hidden; }
     .ktop { position: relative; height: 22px; }
-    .ktab { position: absolute; top: 3px; height: 16px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 2px; white-space: nowrap; }
+    .ktab { position: absolute; top: 3px; height: 16px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }
     .mright { position: absolute; top: 22px; right: 0; bottom: 0; width: 22px; }
     .mtab { position: absolute; right: 3px; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 4px 1px; border-radius: 2px; writing-mode: vertical-rl; white-space: nowrap; }
     .body { padding: 8px 28px 8px 8px; }
