@@ -29,7 +29,7 @@ export async function toPdf(html, outPath, { chromePath, abcjsPath } = {}) {
       // eslint-disable-next-line no-undef
       document.querySelectorAll('[data-abc]').forEach((el) => {
         // eslint-disable-next-line no-undef
-        ABCJS.renderAbc(el, el.dataset.abc, { responsive: 'resize', staffwidth: 300, paddingtop: 2, paddingbottom: 2, paddingleft: 0, paddingright: 0 });
+        ABCJS.renderAbc(el, el.dataset.abc, { staffwidth: 320, scale: 1, paddingtop: 2, paddingbottom: 2, paddingleft: 0, paddingright: 0 });
       });
     });
     await page.pdf({ path: outPath, format: 'Letter', printBackground: true });

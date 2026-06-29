@@ -59,7 +59,7 @@ export function buildHtml(pages, { cols, rows, bw = false }) {
     .nm { font-size: 15px; font-weight: 800; line-height: 1.05; }
     .ty { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; opacity: .55; }
     .al { font-size: 11px; opacity: .8; margin-top: 3px; }
-    .back { padding: 8px; display: flex; flex-direction: column; gap: 6px; justify-content: center; overflow: visible; }
+    .back { padding: 8px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-start; overflow: visible; }
     .kl { font-size: 9px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; }
     .staff { overflow: visible; }
     .staff svg { width: 100%; height: auto; overflow: visible; }

@@ -3,6 +3,7 @@ import { buildCard } from './tune-model.js';
 import { paginate } from './layout.js';
 import { buildHtml } from './render.js';
 import { toPdf as realToPdf } from './pdf.js';
+import { writeFileSync } from 'node:fs';
 
 async function mapLimit(items, limit, fn) {
   const out = new Array(items.length);
@@ -31,6 +32,7 @@ export async function run(options, deps = {}) {
   const missing = cards.filter((c) => c.keys.length === 0).length;
   const pages = paginate(cards, options);
   const html = buildHtml(pages, options);
+  if (options.html) { writeFileSync(options.html, html); console.log(`Wrote HTML ${options.html} (${pages.length} pages)`); }
   await toPdf(html, options.out, { chromePath: options.chrome });
 
   console.log(`Wrote ${options.out} — ${cards.length} cards${missing ? `, ${missing} without notation` : ''}`);
