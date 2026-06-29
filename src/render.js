@@ -1,18 +1,32 @@
+import { METER_SLOTS, KEYSIG_SLOTS } from './palette.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BAND_GRAY = '#d7dbe0';
 
+// Position a tab at its category's slot along the edge (0%..). Unknown values
+// land in the middle slot rather than throwing off the alignment.
+function slotPct(arr, val) {
+  const i = arr.indexOf(val);
+  const idx = i < 0 ? (arr.length - 1) / 2 : i;
+  return ((idx / arr.length) * 100).toFixed(1);
+}
+
 function frontCell(card, bw) {
   if (!card) return '<div class="cell empty"></div>';
-  const kc = card.keys.length ? card.keys : [{ label: '—', signature: { label: '', color: BAND_GRAY } }];
-  const ktop = kc.map((k) => {
-    const bg = bw ? BAND_GRAY : (k.signature.color || BAND_GRAY);
-    return `<div class="kseg" style="background:${bg}"><span class="tab">${esc(k.label)}${k.signature.label ? ' · ' + esc(k.signature.label) : ''}</span></div>`;
-  }).join('');
+  const keys = card.keys.length ? card.keys : [{ label: '—', signature: { count: null, color: BAND_GRAY } }];
+  // Top band: full width, colored by the primary key's signature (grouping).
+  // Dark tabs are positioned at each key's sharp-count slot (alignment) — the
+  // slot encodes the signature, the label names the exact key.
+  const bandColor = bw ? BAND_GRAY : (keys[0].signature.color || BAND_GRAY);
+  const ktabs = keys.map((k) =>
+    `<span class="ktab" style="left:${slotPct(KEYSIG_SLOTS, k.signature.count)}%">${esc(k.label)}</span>`).join('');
+  // Right band: full height, colored by meter; tab at the meter's vertical slot.
   const mbg = bw ? BAND_GRAY : card.meter.color;
+  const mtab = `<span class="mtab" style="top:${slotPct(METER_SLOTS, card.meter.label)}%">${esc(card.meter.label)}</span>`;
   const aliases = card.aliases.length ? `<div class="al">${esc(card.aliases.join(' · '))}</div>` : '';
   return `<div class="cell">
-    <div class="ktop">${ktop}</div>
-    <div class="mright" style="background:${mbg}"><span class="tab">${esc(card.meter.label)}</span></div>
+    <div class="ktop" style="background:${bandColor}">${ktabs}</div>
+    <div class="mright" style="background:${mbg}">${mtab}</div>
     <div class="body"><div class="nm">${esc(card.name)}</div><div class="ty">${esc(card.type)}</div>${aliases}</div>
   </div>`;
 }
@@ -37,11 +51,10 @@ export function buildHtml(pages, { cols, rows, bw = false }) {
     body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; }
     .page { display: grid; height: 10.4in; width: 7.9in; page-break-after: always; gap: 0; }
     .cell { position: relative; border: 1px dashed #bbb; overflow: hidden; }
-    .ktop { display: flex; height: 22px; }
-    .kseg { flex: 1; display: flex; align-items: center; justify-content: center; }
-    .tab { background: #161616; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 3px; }
-    .mright { position: absolute; top: 22px; right: 0; bottom: 0; width: 22px; display: flex; align-items: center; justify-content: center; }
-    .mright .tab { writing-mode: vertical-rl; }
+    .ktop { position: relative; height: 22px; }
+    .ktab { position: absolute; top: 3px; height: 16px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 2px; white-space: nowrap; }
+    .mright { position: absolute; top: 22px; right: 0; bottom: 0; width: 22px; }
+    .mtab { position: absolute; right: 3px; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 4px 1px; border-radius: 2px; writing-mode: vertical-rl; white-space: nowrap; }
     .body { padding: 8px 28px 8px 8px; }
     .nm { font-size: 15px; font-weight: 800; line-height: 1.05; }
     .ty { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; opacity: .55; }
