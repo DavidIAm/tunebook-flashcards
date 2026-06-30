@@ -55,9 +55,8 @@ test('--ticks adds a registration mark at every cell corner, on every page', () 
   assert.doesNotMatch(without, /class="tk"/);
   // (cols+1)*(rows+1) = 3*5 = 15 intersections per page, across both front+back
   assert.equal((withTicks.match(/class="tk"/g) || []).length, pages.length * 15);
-  // and a TOP orientation tag on each page, only with ticks
-  assert.doesNotMatch(without, /class="toptag"/);
-  assert.equal((withTicks.match(/class="toptag"/g) || []).length, pages.length);
+  // no TOP orientation tag (removed as unhelpful)
+  assert.doesNotMatch(withTicks, /class="toptag"/);
 });
 test('a card carrying a qr svg renders it on the front', () => {
   const c = { ...card, qr: '<svg id="qr-test"></svg>' };

@@ -69,11 +69,9 @@ function backCell(card) {
   return `<div class="cell back"><div class="bnm">${esc(card.name)}</div>${staves}</div>`;
 }
 
-// Registration marks at every cell corner (grid-line intersections), plus a TOP
-// orientation tag. The column grid is symmetric about the fold line, so front
-// and back marks coincide after a long-edge flip — drift shows as doubled marks
-// when held to the light. The TOP tag lets a hand-fed page go back in the right
-// way up. Both sit at the page's printable top edge.
+// Registration / cut marks at every cell corner (grid-line intersections). The
+// column grid is symmetric about the fold line, so front and back marks coincide
+// after a long-edge flip — drift shows as doubled marks when held to the light.
 function registrationOverlay(cols, rows) {
   let m = '';
   for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++)
@@ -81,7 +79,6 @@ function registrationOverlay(cols, rows) {
     // Outer marks read as L/T crop marks at the page edge (the off-page half is
     // clipped); interior crossings are full plus marks.
     m += `<i class="tk" style="left:${(i / cols * 100).toFixed(2)}%;top:${(j / rows * 100).toFixed(2)}%"></i>`;
-  m += '<span class="toptag">▲ TOP</span>';
   return `<div class="ticks">${m}</div>`;
 }
 
@@ -111,9 +108,6 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin
       background: linear-gradient(#333,#333) center/1.5px 10px no-repeat,
                   linear-gradient(#333,#333) center/10px 1.5px no-repeat;
       filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff); }
-    .toptag { position: absolute; top: 1px; left: 50%; transform: translateX(-50%);
-      font-size: 8px; font-weight: 800; letter-spacing: .12em; color: #444;
-      background: rgba(255,255,255,.82); padding: 0 4px; border-radius: 2px; }
     .cell { position: relative; border: ${outlines ? '1px dashed #bbb' : 'none'}; overflow: hidden; min-height: 0; }
     .ktop { position: relative; height: 26px; }
     .ktab { position: absolute; top: 3px; height: 20px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 14px; font-weight: 900; padding: 0 5px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }
