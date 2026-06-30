@@ -38,6 +38,10 @@ test('--reinsert is an opt-in flag', () => {
   assert.equal(parseArgs(['skylos']).reinsert, false);
   assert.equal(parseArgs(['skylos', '--reinsert']).reinsert, true);
 });
+test('outlines default on, --no-outlines turns them off', () => {
+  assert.equal(parseArgs(['skylos']).outlines, true);
+  assert.equal(parseArgs(['skylos', '--no-outlines']).outlines, false);
+});
 test('throws without a member', () => {
   assert.throws(() => parseArgs([]), /member/i);
 });

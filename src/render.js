@@ -82,7 +82,7 @@ function registrationOverlay(cols, rows) {
   return `<div class="ticks">${m}</div>`;
 }
 
-export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin = 0.5, reinsert = false }) {
+export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin = 0.5, reinsert = false, outlines = true }) {
   const pageW = (8.5 - 2 * margin).toFixed(2);
   const pageH = (11 - 2 * margin).toFixed(2);
   const overlay = ticks ? registrationOverlay(cols, rows) : '';
@@ -108,7 +108,7 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin
     .toptag { position: absolute; top: 1px; left: 50%; transform: translateX(-50%);
       font-size: 8px; font-weight: 800; letter-spacing: .12em; color: #444;
       background: rgba(255,255,255,.82); padding: 0 4px; border-radius: 2px; }
-    .cell { position: relative; border: 1px dashed #bbb; overflow: hidden; min-height: 0; }
+    .cell { position: relative; border: ${outlines ? '1px dashed #bbb' : 'none'}; overflow: hidden; min-height: 0; }
     .ktop { position: relative; height: 26px; }
     .ktab { position: absolute; top: 3px; height: 20px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 14px; font-weight: 900; padding: 0 5px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }
     .mright { position: absolute; top: 26px; right: 0; bottom: 0; width: 26px; }

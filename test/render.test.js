@@ -70,6 +70,11 @@ test('--reinsert rotates only the back pages 180°', () => {
   assert.doesNotMatch(buildHtml(pages, { cols: 2, rows: 4 }), /class="page rot"/);
   assert.equal((on.match(/class="page rot"/g) || []).length, 1); // back only, not the front
 });
+test('outlines: dashed cell borders on by default, gone with outlines:false', () => {
+  const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });
+  assert.match(buildHtml(pages, { cols: 2, rows: 4 }), /dashed/);
+  assert.doesNotMatch(buildHtml(pages, { cols: 2, rows: 4, outlines: false }), /dashed/);
+});
 test('margin sets the page size (8.5x11 minus 2x margin)', () => {
   const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });
   assert.match(buildHtml(pages, { cols: 2, rows: 4, margin: 0.5 }), /width: 7\.50in/);
