@@ -14,21 +14,12 @@ function slotPct(arr, val) {
 function frontCell(card, bw) {
   if (!card) return '<div class="cell empty"></div>';
   const keys = card.keys.length ? card.keys : [{ label: '—', signature: { count: null, color: BAND_GRAY } }];
-  // Top band: full width, colored by the primary key's signature (grouping).
-  // Dark tabs are positioned at each key's sharp-count slot (alignment) — the
-  // slot encodes the signature, the label names the exact key.
-  // Distinct signatures on this card, low→high (matches the flats-left→sharps-right
-  // slot direction). The band paints one color zone per signature so a card whose
-  // keys span two signatures shows both cousin-families; single-signature cards
-  // (the majority) stay solid.
+  // Top band: one color zone per distinct signature (low→high), so a card whose
+  // keys span two signatures shows both cousin-families; dark tabs centered on
+  // each key's sharp-count slot, color cuts at the slot midpoints between them.
   const seen = new Map();
   for (const k of keys) if (!seen.has(k.signature.count)) seen.set(k.signature.count, k.signature.color || BAND_GRAY);
   const sigs = [...seen].map(([count, color]) => ({ count, color })).sort((a, b) => (a.count ?? 99) - (b.count ?? 99));
-  // Tabs are centered on their slot (CSS translateX(-50%)), so keyCenter() is a
-  // tab's visual center. The color boundary before a signature sits at keyCut() —
-  // the midpoint between that signature's slot center and the center of the slot
-  // just below it — so a cut lands halfway between two tabs, and empty in-between
-  // slots fold into the lower color (keys at 1♯ & 3♯ cut at the 2♯/3♯ midpoint).
   const N = KEYSIG_SLOTS.length;
   const keyIdx = (count) => { const i = KEYSIG_SLOTS.indexOf(count); return i < 0 ? (N - 1) / 2 : i; };
   const keyCenter = (count) => ((keyIdx(count) + 0.5) / N) * 100;
@@ -46,12 +37,10 @@ function frontCell(card, bw) {
   }
   const ktabs = keys.map((k) =>
     `<span class="ktab" style="left:${keyCenter(k.signature.count).toFixed(1)}%">${esc(k.label)}</span>`).join('');
-  // Right band: full height, colored by meter; tab at the meter's vertical slot.
   const mbg = bw ? BAND_GRAY : card.meter.color;
   const mtab = `<span class="mtab" style="top:${slotPct(METER_SLOTS, card.meter.label)}%">${esc(card.meter.label)}</span>`;
   const aliases = card.aliases.length ? `<div class="al">${esc(card.aliases.join(' · '))}</div>` : '';
-  // QR (links to the tune's thesession.org page) is pre-rendered SVG on the card
-  // when the optional `qrcode` package is available; absent otherwise.
+  // QR links to the tune's thesession.org page; pre-rendered SVG when available.
   const qr = card.qr ? `<div class="qr">${card.qr}</div>` : '';
   return `<div class="cell">
     <div class="ktop" style="background:${bandColor}">${ktabs}</div>
@@ -65,50 +54,58 @@ function backCell(card) {
   const staves = card.keys.length
     ? card.keys.map((k) => `<div class="kl">${esc(k.label)}</div><div class="staff" data-abc="${esc(k.abc)}"></div>`).join('')
     : '<div class="kl">♪ —</div>';
-  // Title in the upper-left so the notation side is self-identifying.
   return `<div class="cell back"><div class="bnm">${esc(card.name)}</div>${staves}</div>`;
 }
 
-// Registration / cut marks at every cell corner (grid-line intersections). The
-// column grid is symmetric about the fold line, so front and back marks coincide
-// after a long-edge flip — drift shows as doubled marks when held to the light.
-function registrationOverlay(cols, rows) {
-  let m = '';
-  for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++)
-    // Centered on the grid crossing so each arm lies on the actual cut line.
-    // Outer marks read as L/T crop marks at the page edge (the off-page half is
-    // clipped); interior crossings are full plus marks.
-    m += `<i class="tk" style="left:${(i / cols * 100).toFixed(2)}%;top:${(j / rows * 100).toFixed(2)}%"></i>`;
-  return `<div class="ticks">${m}</div>`;
+// Fixed card block centered on Letter; surrounding margins hold the crop marks.
+function geometry(cols, rows, cardW, cardH) {
+  const blockW = cols * cardW;
+  const blockH = rows * cardH;
+  return { blockW, blockH, mx: (8.5 - blockW) / 2, my: (11 - blockH) / 2 };
 }
 
-export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin = 0.5, reinsert = false, outlines = true }) {
-  const pageW = (8.5 - 2 * margin).toFixed(2);
-  const pageH = (11 - 2 * margin).toFixed(2);
-  const overlay = ticks ? registrationOverlay(cols, rows) : '';
-  const pageDivs = pages.map((pg) => {
-    const cells = pg.cells.map((c) => (pg.side === 'back' ? backCell(c) : frontCell(c, bw))).join('');
-    // For manual re-insertion, pre-rotate back pages 180° so feeding the sheet
-    // back in upside-down (which the user found edge-aligns) lands the notation
-    // upright on the proper fronts.
-    const rot = reinsert && pg.side === 'back' ? ' rot' : '';
-    // Overlay after the cells so the edge ticks/TOP tag paint over the colored
-    // bands instead of being hidden beneath them.
-    return `<section class="page${rot}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${cells}${overlay}</section>`;
-  }).join('');
+// Trim marks in the margins (never over the cards): a tick in the top and bottom
+// margins at each vertical cut line, and in the left/right margins at each
+// horizontal cut line.
+function cropMarks(g, cols, rows, cardW, cardH) {
+  const GAP = 0.06, LEN = 0.18; // inches
+  const v = (x, top) => `<i class="cm cmv" style="left:${x.toFixed(3)}in;top:${top.toFixed(3)}in;height:${LEN}in"></i>`;
+  const h = (y, left) => `<i class="cm cmh" style="left:${left.toFixed(3)}in;top:${y.toFixed(3)}in;width:${LEN}in"></i>`;
+  let m = '';
+  for (let i = 0; i <= cols; i++) {
+    const x = g.mx + i * cardW;
+    m += v(x, g.my - GAP - LEN) + v(x, g.my + g.blockH + GAP);
+  }
+  for (let j = 0; j <= rows; j++) {
+    const y = g.my + j * cardH;
+    m += h(y, g.mx - GAP - LEN) + h(y, g.mx + g.blockW + GAP);
+  }
+  return `<div class="crop">${m}</div>`;
+}
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-    @page { size: Letter; margin: ${margin}in; }
+// Back-page transform: optional manual-reinsertion 180° rotation plus the
+// alignment offset (inches). Translate is applied in the page frame (outermost)
+// so the same offset value converges whether or not the page is rotated.
+function backTransform(reinsert, ox, oy) {
+  const parts = [];
+  if (ox || oy) parts.push(`translate(${ox}in, ${oy}in)`);
+  if (reinsert) parts.push('rotate(180deg)');
+  return parts.join(' ');
+}
+
+const SHEET_CSS = `
+    @page { size: Letter; margin: 0; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; }
-    .page { display: grid; height: ${pageH}in; width: ${pageW}in; page-break-after: always; gap: 0; overflow: hidden; position: relative; }
-    .page.rot { transform: rotate(180deg); }
-    .ticks { position: absolute; inset: 0; pointer-events: none; }
-    .tk { position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%);
-      background: linear-gradient(#333,#333) center/1.5px 10px no-repeat,
-                  linear-gradient(#333,#333) center/10px 1.5px no-repeat;
-      filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff); }
-    .cell { position: relative; border: ${outlines ? '1px dashed #bbb' : 'none'}; overflow: hidden; min-height: 0; }
+    .sheet { position: relative; width: 8.5in; height: 11in; overflow: hidden; page-break-after: always; }
+    .grid { position: absolute; display: grid; gap: 0; }
+    .crop { position: absolute; inset: 0; pointer-events: none; }
+    .cm { position: absolute; background: #333; }
+    .cmv { width: 0.012in; transform: translateX(-50%); }
+    .cmh { height: 0.012in; transform: translateY(-50%); }`;
+
+const CARD_CSS = `
+    .cell { position: relative; border: %OUTLINE%; overflow: hidden; min-height: 0; }
     .ktop { position: relative; height: 26px; }
     .ktab { position: absolute; top: 3px; height: 20px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 14px; font-weight: 900; padding: 0 5px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }
     .mright { position: absolute; top: 26px; right: 0; bottom: 0; width: 26px; }
@@ -123,11 +120,59 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin
     .qr { position: absolute; right: 32px; bottom: 6px; width: 46px; height: 46px; background: #fff; padding: 2px; border-radius: 2px; }
     .qr svg { display: block; width: 100%; height: 100%; }
     .staff { overflow: hidden; min-height: 0; }
-    /* Cap staff height so a card fits its cell and never overflows onto the next
-       page. Single-staff cards get a generous cap; two-staff cards shrink so both
-       fit the row. */
     .staff svg { width: 100%; height: auto; max-height: 1.5in; }
     .back:has(.staff ~ .staff) .staff svg { max-height: 0.85in; }
-    .empty { border: none; }
-  </style></head><body>${pageDivs}</body></html>`;
+    .empty { border: none; }`;
+
+export function buildHtml(pages, opts) {
+  const { cols, rows, cardW = 3.5, cardH = 2.5, bw = false, ticks = false,
+    reinsert = false, outlines = true, offsetX = 0, offsetY = 0 } = opts;
+  const g = geometry(cols, rows, cardW, cardH);
+  const gridStyle = `left:${g.mx}in;top:${g.my}in;width:${g.blockW}in;height:${g.blockH}in;`
+    + `grid-template-columns:repeat(${cols},${cardW}in);grid-template-rows:repeat(${rows},${cardH}in)`;
+  const marks = ticks ? cropMarks(g, cols, rows, cardW, cardH) : '';
+  const pageDivs = pages.map((pg) => {
+    const cells = pg.cells.map((c) => (pg.side === 'back' ? backCell(c) : frontCell(c, bw))).join('');
+    const tf = pg.side === 'back' ? backTransform(reinsert, offsetX, offsetY) : '';
+    return `<section class="sheet"${tf ? ` style="transform:${tf}"` : ''}>`
+      + `<div class="grid" style="${gridStyle}">${cells}</div>${marks}</section>`;
+  }).join('');
+  const css = SHEET_CSS + CARD_CSS.replace('%OUTLINE%', outlines ? '1px dashed #bbb' : 'none');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${pageDivs}</body></html>`;
+}
+
+// One corner target: concentric mm squares + crosshair + 1mm ticks, centered on
+// the trim corner. Red on the front sheet, blue on the back, so holding the
+// duplex print to a light shows the back's offset against the front's mm scale.
+function targetSvg(color) {
+  const l = [];
+  l.push('<line x1="-7" y1="0" x2="7" y2="0"/>', '<line x1="0" y1="-7" x2="0" y2="7"/>');
+  for (let r = 1; r <= 5; r++) l.push(`<rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}"/>`);
+  for (let t = 1; t <= 6; t++) {
+    l.push(`<line x1="${t}" y1="-0.6" x2="${t}" y2="0.6"/>`, `<line x1="${-t}" y1="-0.6" x2="${-t}" y2="0.6"/>`);
+    l.push(`<line x1="-0.6" y1="${t}" x2="0.6" y2="${t}"/>`, `<line x1="-0.6" y1="${-t}" x2="0.6" y2="${-t}"/>`);
+  }
+  l.push('<text x="5.2" y="-1.2" font-size="2.2" stroke="none" fill="' + color + '">5</text>');
+  return `<svg width="18mm" height="18mm" viewBox="-9 -9 18 18" fill="none" stroke="${color}" stroke-width="0.12">${l.join('')}</svg>`;
+}
+
+function cornerTargets(g, color) {
+  const pts = [[g.mx, g.my], [g.mx + g.blockW, g.my], [g.mx, g.my + g.blockH], [g.mx + g.blockW, g.my + g.blockH]];
+  return pts.map(([x, y]) => `<div class="tgt" style="left:${x}in;top:${y}in">${targetSvg(color)}</div>`).join('');
+}
+
+export function buildCalibrationHtml(opts) {
+  const { cols, rows, cardW = 3.5, cardH = 2.5, reinsert = false, offsetX = 0, offsetY = 0 } = opts;
+  const g = geometry(cols, rows, cardW, cardH);
+  const note = `CALIBRATION — front <b style="color:#d00">red</b> / back <b style="color:#00d">blue</b>.<br>`
+    + `Print duplex, hold to a light, read how far each blue corner sits from the red center (mm).<br>`
+    + `Then set <b>--offset-x</b> / <b>--offset-y</b> (e.g. 2mm, 0.1in) to compensate and re-run until they coincide.<br>`
+    + `Current offset: ${offsetX.toFixed(3)}in × ${offsetY.toFixed(3)}in${reinsert ? ' · reinsert' : ''}`;
+  const tf = backTransform(reinsert, offsetX, offsetY);
+  const front = `<section class="sheet">${cornerTargets(g, '#d00')}<div class="callbl">${note}</div></section>`;
+  const back = `<section class="sheet"${tf ? ` style="transform:${tf}"` : ''}>${cornerTargets(g, '#00d')}</section>`;
+  const css = SHEET_CSS + `
+    .tgt { position: absolute; transform: translate(-50%, -50%); }
+    .callbl { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 5in; text-align: center; font-size: 11px; line-height: 1.5; color: #333; }`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${front}${back}</body></html>`;
 }

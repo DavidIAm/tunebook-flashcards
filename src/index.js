@@ -1,7 +1,7 @@
 import { createSessionClient } from './session-client.js';
 import { buildCard } from './tune-model.js';
 import { paginate } from './layout.js';
-import { buildHtml } from './render.js';
+import { buildHtml, buildCalibrationHtml } from './render.js';
 import { toPdf as realToPdf } from './pdf.js';
 import { qrSvg } from './qr.js';
 import { writeFileSync } from 'node:fs';
@@ -20,8 +20,16 @@ async function mapLimit(items, limit, fn) {
 export async function run(options, deps = {}) {
   const createClient = deps.createClient || ((o) => createSessionClient(o));
   const toPdf = deps.toPdf || realToPdf;
-  const client = createClient({ cacheDir: '.cache' });
 
+  if (options.calibrate) {
+    const html = buildCalibrationHtml(options);
+    if (options.html) writeFileSync(options.html, html);
+    await toPdf(html, options.out, { chromePath: options.chrome });
+    console.log(`Wrote calibration page ${options.out} (offset ${options.offsetX.toFixed(3)}in × ${options.offsetY.toFixed(3)}in)`);
+    return { calibration: true, out: options.out };
+  }
+
+  const client = createClient({ cacheDir: '.cache' });
   const id = await client.resolveMember(options.memberRef);
   let tunes = await client.fetchTunebook(id);
   if (options.limit) tunes = tunes.slice(0, options.limit);

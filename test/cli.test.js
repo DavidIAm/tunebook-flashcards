@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs } from '../src/cli.js';
+import { parseArgs, parseLen } from '../src/cli.js';
 
 test('defaults', () => {
   const o = parseArgs(['skylos']);
@@ -30,9 +30,23 @@ test('--ticks is an opt-in flag', () => {
   assert.equal(parseArgs(['skylos']).ticks, false);
   assert.equal(parseArgs(['skylos', '--ticks']).ticks, true);
 });
-test('--margin defaults to 0.5in and parses a number', () => {
-  assert.equal(parseArgs(['skylos']).margin, 0.5);
-  assert.equal(parseArgs(['skylos', '--margin', '0.35']).margin, 0.35);
+test('--card defaults to 3.5x2.5 and parses', () => {
+  assert.deepEqual([parseArgs(['skylos']).cardW, parseArgs(['skylos']).cardH], [3.5, 2.5]);
+  const o = parseArgs(['skylos', '--card', '3x2']);
+  assert.deepEqual([o.cardW, o.cardH], [3, 2]);
+});
+test('parseLen: bare = mm, suffixes convert to inches', () => {
+  assert.ok(Math.abs(parseLen('25.4') - 1) < 1e-9);   // 25.4mm = 1in
+  assert.ok(Math.abs(parseLen('1in') - 1) < 1e-9);
+  assert.ok(Math.abs(parseLen('72pt') - 1) < 1e-9);
+  assert.equal(parseLen('-2mm') < 0, true);
+});
+test('--offset-x/-y parse to inches; --calibrate is opt-in', () => {
+  const o = parseArgs(['skylos', '--offset-x', '2mm', '--offset-y', '-1mm']);
+  assert.ok(Math.abs(o.offsetX - 2 / 25.4) < 1e-9);
+  assert.ok(Math.abs(o.offsetY + 1 / 25.4) < 1e-9);
+  assert.equal(parseArgs(['skylos']).calibrate, false);
+  assert.equal(parseArgs(['--calibrate']).calibrate, true); // no member needed
 });
 test('--reinsert is an opt-in flag', () => {
   assert.equal(parseArgs(['skylos']).reinsert, false);
