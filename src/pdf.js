@@ -29,7 +29,21 @@ export async function toPdf(html, outPath, { chromePath, abcjsPath } = {}) {
       // eslint-disable-next-line no-undef
       document.querySelectorAll('[data-abc]').forEach((el) => {
         // eslint-disable-next-line no-undef
-        ABCJS.renderAbc(el, el.dataset.abc, { staffwidth: 320, scale: 1, paddingtop: 2, paddingbottom: 2, paddingleft: 0, paddingright: 0 });
+        ABCJS.renderAbc(el, el.dataset.abc, { staffwidth: 360, scale: 1, paddingtop: 2, paddingbottom: 2, paddingleft: 0, paddingright: 0 });
+        // abcjs emits width/height but no viewBox, so CSS width/max-height resize
+        // the viewport without scaling the music and clip it. Add a viewBox and
+        // drop the fixed size so it scales whole to fit the cell.
+        const svg = el.querySelector('svg');
+        if (svg) {
+          const w = svg.getAttribute('width');
+          const h = svg.getAttribute('height');
+          if (w && h) {
+            svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            svg.removeAttribute('width');
+            svg.removeAttribute('height');
+          }
+        }
       });
     });
     await page.pdf({ path: outPath, format: 'Letter', printBackground: true });
