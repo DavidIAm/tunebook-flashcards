@@ -82,13 +82,17 @@ function registrationOverlay(cols, rows) {
   return `<div class="ticks">${m}</div>`;
 }
 
-export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin = 0.5 }) {
+export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin = 0.5, reinsert = false }) {
   const pageW = (8.5 - 2 * margin).toFixed(2);
   const pageH = (11 - 2 * margin).toFixed(2);
   const overlay = ticks ? registrationOverlay(cols, rows) : '';
   const pageDivs = pages.map((pg) => {
     const cells = pg.cells.map((c) => (pg.side === 'back' ? backCell(c) : frontCell(c, bw))).join('');
-    return `<section class="page" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${overlay}${cells}</section>`;
+    // For manual re-insertion, pre-rotate back pages 180° so feeding the sheet
+    // back in upside-down (which the user found edge-aligns) lands the notation
+    // upright on the proper fronts.
+    const rot = reinsert && pg.side === 'back' ? ' rot' : '';
+    return `<section class="page${rot}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${overlay}${cells}</section>`;
   }).join('');
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
@@ -96,6 +100,7 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; }
     .page { display: grid; height: ${pageH}in; width: ${pageW}in; page-break-after: always; gap: 0; overflow: hidden; position: relative; }
+    .page.rot { transform: rotate(180deg); }
     .ticks { position: absolute; inset: 0; pointer-events: none; }
     .tk { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%);
       background: linear-gradient(#9aa0a6,#9aa0a6) center/1px 9px no-repeat,

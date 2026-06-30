@@ -64,6 +64,12 @@ test('a card carrying a qr svg renders it on the front', () => {
   const html = buildHtml(paginate([c], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' }), { cols: 2, rows: 4 });
   assert.match(html, /class="qr"><svg id="qr-test">/);
 });
+test('--reinsert rotates only the back pages 180°', () => {
+  const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' }); // [front, back]
+  const on = buildHtml(pages, { cols: 2, rows: 4, reinsert: true });
+  assert.doesNotMatch(buildHtml(pages, { cols: 2, rows: 4 }), /class="page rot"/);
+  assert.equal((on.match(/class="page rot"/g) || []).length, 1); // back only, not the front
+});
 test('margin sets the page size (8.5x11 minus 2x margin)', () => {
   const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });
   assert.match(buildHtml(pages, { cols: 2, rows: 4, margin: 0.5 }), /width: 7\.50in/);
