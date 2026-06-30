@@ -76,8 +76,14 @@ function backCell(card) {
 // way up. Both sit at the page's printable top edge.
 function registrationOverlay(cols, rows) {
   let m = '';
-  for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++)
-    m += `<i class="tk" style="left:${(i / cols * 100).toFixed(2)}%;top:${(j / rows * 100).toFixed(2)}%"></i>`;
+  for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++) {
+    // Anchor marks on the outer edges fully inside the page (the page clips
+    // overflow), so the top/bottom/left/right ticks aren't sliced off; interior
+    // marks stay centered on the grid crossing.
+    const tx = i === 0 ? '0' : i === cols ? '-100%' : '-50%';
+    const ty = j === 0 ? '0' : j === rows ? '-100%' : '-50%';
+    m += `<i class="tk" style="left:${(i / cols * 100).toFixed(2)}%;top:${(j / rows * 100).toFixed(2)}%;transform:translate(${tx},${ty})"></i>`;
+  }
   m += '<span class="toptag">▲ TOP</span>';
   return `<div class="ticks">${m}</div>`;
 }
@@ -92,7 +98,9 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin
     // back in upside-down (which the user found edge-aligns) lands the notation
     // upright on the proper fronts.
     const rot = reinsert && pg.side === 'back' ? ' rot' : '';
-    return `<section class="page${rot}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${overlay}${cells}</section>`;
+    // Overlay after the cells so the edge ticks/TOP tag paint over the colored
+    // bands instead of being hidden beneath them.
+    return `<section class="page${rot}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${cells}${overlay}</section>`;
   }).join('');
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
@@ -102,9 +110,10 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin
     .page { display: grid; height: ${pageH}in; width: ${pageW}in; page-break-after: always; gap: 0; overflow: hidden; position: relative; }
     .page.rot { transform: rotate(180deg); }
     .ticks { position: absolute; inset: 0; pointer-events: none; }
-    .tk { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%);
-      background: linear-gradient(#9aa0a6,#9aa0a6) center/1px 9px no-repeat,
-                  linear-gradient(#9aa0a6,#9aa0a6) center/9px 1px no-repeat; }
+    .tk { position: absolute; width: 10px; height: 10px;
+      background: linear-gradient(#333,#333) center/1.5px 10px no-repeat,
+                  linear-gradient(#333,#333) center/10px 1.5px no-repeat;
+      filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff); }
     .toptag { position: absolute; top: 1px; left: 50%; transform: translateX(-50%);
       font-size: 8px; font-weight: 800; letter-spacing: .12em; color: #444;
       background: rgba(255,255,255,.82); padding: 0 4px; border-radius: 2px; }
