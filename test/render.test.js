@@ -55,6 +55,9 @@ test('--ticks adds a registration mark at every cell corner, on every page', () 
   assert.doesNotMatch(without, /class="tk"/);
   // (cols+1)*(rows+1) = 3*5 = 15 intersections per page, across both front+back
   assert.equal((withTicks.match(/class="tk"/g) || []).length, pages.length * 15);
+  // and a TOP orientation tag on each page, only with ticks
+  assert.doesNotMatch(without, /class="toptag"/);
+  assert.equal((withTicks.match(/class="toptag"/g) || []).length, pages.length);
 });
 test('bw mode replaces band colors with gray', () => {
   const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });

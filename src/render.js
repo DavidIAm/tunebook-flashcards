@@ -66,18 +66,21 @@ function backCell(card) {
   return `<div class="cell back"><div class="bnm">${esc(card.name)}</div>${staves}</div>`;
 }
 
-// Registration marks at every cell corner (grid-line intersections). The column
-// grid is symmetric about the fold line, so front and back marks coincide after
-// a long-edge flip — drift shows as doubled marks when held to the light.
-function tickMarks(cols, rows) {
+// Registration marks at every cell corner (grid-line intersections), plus a TOP
+// orientation tag. The column grid is symmetric about the fold line, so front
+// and back marks coincide after a long-edge flip — drift shows as doubled marks
+// when held to the light. The TOP tag lets a hand-fed page go back in the right
+// way up. Both sit at the page's printable top edge.
+function registrationOverlay(cols, rows) {
   let m = '';
   for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++)
     m += `<i class="tk" style="left:${(i / cols * 100).toFixed(2)}%;top:${(j / rows * 100).toFixed(2)}%"></i>`;
+  m += '<span class="toptag">▲ TOP</span>';
   return `<div class="ticks">${m}</div>`;
 }
 
 export function buildHtml(pages, { cols, rows, bw = false, ticks = false }) {
-  const overlay = ticks ? tickMarks(cols, rows) : '';
+  const overlay = ticks ? registrationOverlay(cols, rows) : '';
   const pageDivs = pages.map((pg) => {
     const cells = pg.cells.map((c) => (pg.side === 'back' ? backCell(c) : frontCell(c, bw))).join('');
     return `<section class="page" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${overlay}${cells}</section>`;
@@ -92,6 +95,9 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false }) {
     .tk { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%);
       background: linear-gradient(#9aa0a6,#9aa0a6) center/1px 9px no-repeat,
                   linear-gradient(#9aa0a6,#9aa0a6) center/9px 1px no-repeat; }
+    .toptag { position: absolute; top: 1px; left: 50%; transform: translateX(-50%);
+      font-size: 8px; font-weight: 800; letter-spacing: .12em; color: #444;
+      background: rgba(255,255,255,.82); padding: 0 4px; border-radius: 2px; }
     .cell { position: relative; border: 1px dashed #bbb; overflow: hidden; min-height: 0; }
     .ktop { position: relative; height: 22px; }
     .ktab { position: absolute; top: 3px; height: 16px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }
