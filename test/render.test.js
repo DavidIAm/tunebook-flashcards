@@ -59,6 +59,16 @@ test('--ticks adds a registration mark at every cell corner, on every page', () 
   assert.doesNotMatch(without, /class="toptag"/);
   assert.equal((withTicks.match(/class="toptag"/g) || []).length, pages.length);
 });
+test('a card carrying a qr svg renders it on the front', () => {
+  const c = { ...card, qr: '<svg id="qr-test"></svg>' };
+  const html = buildHtml(paginate([c], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' }), { cols: 2, rows: 4 });
+  assert.match(html, /class="qr"><svg id="qr-test">/);
+});
+test('margin sets the page size (8.5x11 minus 2x margin)', () => {
+  const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });
+  assert.match(buildHtml(pages, { cols: 2, rows: 4, margin: 0.5 }), /width: 7\.50in/);
+  assert.match(buildHtml(pages, { cols: 2, rows: 4, margin: 0.3 }), /width: 7\.90in/);
+});
 test('bw mode replaces band colors with gray', () => {
   const pages = paginate([card], { cols: 2, rows: 4, layout: 'duplex', flip: 'long' });
   const html = buildHtml(pages, { cols: 2, rows: 4, bw: true });

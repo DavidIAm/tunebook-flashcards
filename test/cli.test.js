@@ -30,6 +30,10 @@ test('--ticks is an opt-in flag', () => {
   assert.equal(parseArgs(['skylos']).ticks, false);
   assert.equal(parseArgs(['skylos', '--ticks']).ticks, true);
 });
+test('--margin defaults to 0.5in and parses a number', () => {
+  assert.equal(parseArgs(['skylos']).margin, 0.5);
+  assert.equal(parseArgs(['skylos', '--margin', '0.35']).margin, 0.35);
+});
 test('throws without a member', () => {
   assert.throws(() => parseArgs([]), /member/i);
 });

@@ -50,10 +50,13 @@ function frontCell(card, bw) {
   const mbg = bw ? BAND_GRAY : card.meter.color;
   const mtab = `<span class="mtab" style="top:${slotPct(METER_SLOTS, card.meter.label)}%">${esc(card.meter.label)}</span>`;
   const aliases = card.aliases.length ? `<div class="al">${esc(card.aliases.join(' · '))}</div>` : '';
+  // QR (links to the tune's thesession.org page) is pre-rendered SVG on the card
+  // when the optional `qrcode` package is available; absent otherwise.
+  const qr = card.qr ? `<div class="qr">${card.qr}</div>` : '';
   return `<div class="cell">
     <div class="ktop" style="background:${bandColor}">${ktabs}</div>
     <div class="mright" style="background:${mbg}">${mtab}</div>
-    <div class="body"><div class="nm">${esc(card.name)}</div><div class="ty">${esc(card.type)}</div>${aliases}</div>
+    <div class="body"><div class="nm">${esc(card.name)}</div><div class="ty">${esc(card.type)}</div>${aliases}</div>${qr}
   </div>`;
 }
 
@@ -79,7 +82,9 @@ function registrationOverlay(cols, rows) {
   return `<div class="ticks">${m}</div>`;
 }
 
-export function buildHtml(pages, { cols, rows, bw = false, ticks = false }) {
+export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin = 0.5 }) {
+  const pageW = (8.5 - 2 * margin).toFixed(2);
+  const pageH = (11 - 2 * margin).toFixed(2);
   const overlay = ticks ? registrationOverlay(cols, rows) : '';
   const pageDivs = pages.map((pg) => {
     const cells = pg.cells.map((c) => (pg.side === 'back' ? backCell(c) : frontCell(c, bw))).join('');
@@ -87,10 +92,10 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false }) {
   }).join('');
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-    @page { size: Letter; margin: 0.3in; }
+    @page { size: Letter; margin: ${margin}in; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; }
-    .page { display: grid; height: 10.4in; width: 7.9in; page-break-after: always; gap: 0; overflow: hidden; position: relative; }
+    .page { display: grid; height: ${pageH}in; width: ${pageW}in; page-break-after: always; gap: 0; overflow: hidden; position: relative; }
     .ticks { position: absolute; inset: 0; pointer-events: none; }
     .tk { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%);
       background: linear-gradient(#9aa0a6,#9aa0a6) center/1px 9px no-repeat,
@@ -99,17 +104,19 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false }) {
       font-size: 8px; font-weight: 800; letter-spacing: .12em; color: #444;
       background: rgba(255,255,255,.82); padding: 0 4px; border-radius: 2px; }
     .cell { position: relative; border: 1px dashed #bbb; overflow: hidden; min-height: 0; }
-    .ktop { position: relative; height: 22px; }
-    .ktab { position: absolute; top: 3px; height: 16px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }
-    .mright { position: absolute; top: 22px; right: 0; bottom: 0; width: 22px; }
-    .mtab { position: absolute; right: 3px; background: #161616; color: #fff; font-size: 9px; font-weight: 800; padding: 4px 1px; border-radius: 2px; writing-mode: vertical-rl; white-space: nowrap; }
-    .body { padding: 8px 28px 8px 8px; }
+    .ktop { position: relative; height: 26px; }
+    .ktab { position: absolute; top: 3px; height: 20px; display: flex; align-items: center; background: #161616; color: #fff; font-size: 14px; font-weight: 900; padding: 0 5px; border-radius: 2px; white-space: nowrap; transform: translateX(-50%); }
+    .mright { position: absolute; top: 26px; right: 0; bottom: 0; width: 26px; }
+    .mtab { position: absolute; right: 3px; background: #161616; color: #fff; font-size: 14px; font-weight: 900; padding: 5px 1px; border-radius: 2px; writing-mode: vertical-rl; white-space: nowrap; }
+    .body { padding: 10px 34px 8px 8px; }
     .nm { font-size: 15px; font-weight: 800; line-height: 1.05; }
     .ty { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; opacity: .55; }
     .al { font-size: 11px; opacity: .8; margin-top: 3px; }
     .back { padding: 8px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-start; overflow: hidden; }
     .bnm { font-size: 13px; font-weight: 800; line-height: 1.1; margin-bottom: 2px; }
-    .kl { font-size: 9px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; }
+    .kl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; opacity: .6; }
+    .qr { position: absolute; right: 32px; bottom: 6px; width: 46px; height: 46px; background: #fff; padding: 2px; border-radius: 2px; }
+    .qr svg { display: block; width: 100%; height: 100%; }
     .staff { overflow: hidden; min-height: 0; }
     /* Cap staff height so a card fits its cell and never overflows onto the next
        page. Single-staff cards get a generous cap; two-staff cards shrink so both

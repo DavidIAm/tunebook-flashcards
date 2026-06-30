@@ -28,5 +28,5 @@ export function buildCard(raw, { keys = 2, barsMin = 2, barsMax = 3 } = {}) {
     };
   });
 
-  return { name, type: raw.type, aliases, meter, keys: keyCards };
+  return { id: raw.id, name, type: raw.type, aliases, meter, keys: keyCards };
 }

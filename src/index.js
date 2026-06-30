@@ -3,7 +3,10 @@ import { buildCard } from './tune-model.js';
 import { paginate } from './layout.js';
 import { buildHtml } from './render.js';
 import { toPdf as realToPdf } from './pdf.js';
+import { qrSvg } from './qr.js';
 import { writeFileSync } from 'node:fs';
+
+const SESSION = 'https://thesession.org';
 
 async function mapLimit(items, limit, fn) {
   const out = new Array(items.length);
@@ -27,7 +30,9 @@ export async function run(options, deps = {}) {
   const cards = await mapLimit(tunes, 5, async (t, idx) => {
     const raw = await client.fetchTune(t.id);
     if ((idx + 1) % 25 === 0) console.log(`  …${idx + 1}/${tunes.length}`);
-    return buildCard(raw, options);
+    const card = buildCard(raw, options);
+    card.qr = card.id ? await qrSvg(`${SESSION}/tunes/${card.id}`) : null;
+    return card;
   });
 
   const missing = cards.filter((c) => c.keys.length === 0).length;
