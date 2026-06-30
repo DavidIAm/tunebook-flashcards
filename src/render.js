@@ -76,14 +76,11 @@ function backCell(card) {
 // way up. Both sit at the page's printable top edge.
 function registrationOverlay(cols, rows) {
   let m = '';
-  for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++) {
-    // Anchor marks on the outer edges fully inside the page (the page clips
-    // overflow), so the top/bottom/left/right ticks aren't sliced off; interior
-    // marks stay centered on the grid crossing.
-    const tx = i === 0 ? '0' : i === cols ? '-100%' : '-50%';
-    const ty = j === 0 ? '0' : j === rows ? '-100%' : '-50%';
-    m += `<i class="tk" style="left:${(i / cols * 100).toFixed(2)}%;top:${(j / rows * 100).toFixed(2)}%;transform:translate(${tx},${ty})"></i>`;
-  }
+  for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++)
+    // Centered on the grid crossing so each arm lies on the actual cut line.
+    // Outer marks read as L/T crop marks at the page edge (the off-page half is
+    // clipped); interior crossings are full plus marks.
+    m += `<i class="tk" style="left:${(i / cols * 100).toFixed(2)}%;top:${(j / rows * 100).toFixed(2)}%"></i>`;
   m += '<span class="toptag">▲ TOP</span>';
   return `<div class="ticks">${m}</div>`;
 }
@@ -110,7 +107,7 @@ export function buildHtml(pages, { cols, rows, bw = false, ticks = false, margin
     .page { display: grid; height: ${pageH}in; width: ${pageW}in; page-break-after: always; gap: 0; overflow: hidden; position: relative; }
     .page.rot { transform: rotate(180deg); }
     .ticks { position: absolute; inset: 0; pointer-events: none; }
-    .tk { position: absolute; width: 10px; height: 10px;
+    .tk { position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%);
       background: linear-gradient(#333,#333) center/1.5px 10px no-repeat,
                   linear-gradient(#333,#333) center/10px 1.5px no-repeat;
       filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff); }
